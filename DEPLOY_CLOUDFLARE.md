@@ -50,6 +50,8 @@ SPA 라우팅이 없는 단일 `index.html` 앱이라 `_redirects`는 필요 없
 ## 4. Supabase 대시보드에서 할 일 (인증 주소)
 Supabase 대시보드 → 프로젝트 `hoqbklxewyziancqpdwv` → **Authentication** → **URL Configuration**
 
+> ✅ 2026-12-08 등록 완료 — Redirect URLs 4개(`https://blogo.kr/**`, `https://blogo.kr/auth/callback`, `https://hike.aurcean.com/**`, `https://hikehouse.pages.dev/**`), Site URL은 `https://blogo.kr` 그대로.
+
 - **Site URL: 절대 바꾸지 마세요.** blogo·다시봄과 같이 쓰는 값이에요.
 - **Redirect URLs** 에 아래를 **추가**만 하세요 (기존 항목은 그대로):
   - `https://hike.aurcean.com/**`
@@ -57,6 +59,9 @@ Supabase 대시보드 → 프로젝트 `hoqbklxewyziancqpdwv` → **Authenticati
 - 저장
 
 왜 필요하나요? 앱은 가입·인증 메일 재발송·비밀번호 재설정 때 `emailRedirectTo`/`redirectTo`를 **현재 접속 주소(`window.location.origin`)** 로 보내요. 이 주소가 Redirect URLs 허용 목록에 없으면 Supabase가 Site URL(blogo 쪽)로 돌려보내서, 인증 링크를 누른 사람이 하이크하우스가 아닌 다른 서비스로 가게 돼요.
+
+### 4-1. 공개 산행 뷰 (2026-12-08 적용 완료)
+가입했지만 아직 크루에 들어가지 않은 회원에게도 공개 산행이 보이도록 `hh_public_events`·`hh_public_event_joins` 뷰를 만들었어요. SQL은 [supabase/2026-12-08_public_views.sql](supabase/2026-12-08_public_views.sql) (다른 Supabase 프로젝트로 옮길 때 그대로 실행하면 됩니다).
 
 ## 5. 인증 메일 템플릿 (공용 — 중립 문구 제안)
 **Authentication → Emails → Templates** 의 메일은 blogo·다시봄·하이크하우스가 **함께 씁니다**. 특정 서비스 이름을 넣으면 다른 서비스 가입자가 헷갈리니 아래처럼 중립 문구를 권장해요. (이번 작업에서는 바꾸지 않았어요 — 필요하면 태하님이 직접 반영)

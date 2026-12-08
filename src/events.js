@@ -7,31 +7,44 @@ let COURSES = null;
 export async function loadCourses() { if (!COURSES) COURSES = await fetch('/courses.json').then(r => r.json()).catch(() => []); return COURSES; }
 export const courseSec = (c) => !c ? 420 : Math.round(Math.min(c.kind === '종주' ? 1200 : 720, Math.max(300, 240 + c.min * 0.9)));
 export function initEvents(helpers) { H = helpers; }
-// 손님(anon)이 읽을 수 있는 공개 컬럼 (RLS + 컬럼 권한과 일치해야 함)
+// 구경하는 사람(손님·크루 없는 회원)이 읽을 수 있는 공개 컬럼
+// hh_public_events 뷰와 컬럼이 일치해야 함 (user_id·notes·created_by 같은 개인정보는 빠져 있음)
 const EV_COLS = 'id,crew_id,title,mountain,meet_at,fee,capacity,bus_seats,status,mountain_id,course_id,course_tier,course_sec,course_name';
 
 const fmt = (d) => new Date(d).toLocaleString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
+// 구경 모드: 손님이거나, 가입했지만 아직 크루에 들어가지 않은 회원.
+// 두 경우 모두 공개된 산행 전체를 본다(참석·신청 같은 행동만 가입·크루 가입이 필요).
+export function spectatorMode(crewFilter = null) {
+  return H.guest() || (!crewFilter && H.crews().length === 0);
+}
+
 export async function openBoard(crewFilter = null) {
   const { h, esc, $, sheet } = H;
   const guest = H.guest(); let crews = crewFilter ? [crewFilter] : H.crews();
-  const s = sheet('📌 산행 게시판', `${guest ? '<p class="sub">👀 구경 중 · 공지를 눌러 자세히 볼 수 있어요. 참석 신청은 가입 후!</p>' : ''}<div id="l">불러오는 중…</div><button class="btn green" id="nw" style="margin-top:12px">＋ 산행 공지 올리기</button>`);
-  if (guest) { $('#nw', s.el).onclick = () => H.needAuth('산행 공지를 올리려면 가입이 필요해요'); const { data } = await sb.from('hh_crews').select('id,name,color'); crews = data || []; }
-  else if (!crews.length) { $('#l', s.el).innerHTML = '<p class="sub">크루에 들어가면 산행 공지를 보고 신청할 수 있어요.</p>'; $('#nw', s.el).remove(); return; }
+  const spectator = spectatorMode(crewFilter);
+  const hint = !spectator ? '' : guest
+    ? '<p class="sub">👀 구경 중 · 공지를 눌러 자세히 볼 수 있어요. 참석 신청은 가입 후!</p>'
+    : '<p class="sub">👀 아직 크루에 없어서 구경 중이에요 · 크루들이 연 공개 산행을 둘러볼 수 있어요. 참석은 크루에 들어간 뒤에!</p>';
+  const s = sheet('📌 산행 게시판', `${hint}<div id="l">불러오는 중…</div><button class="btn green" id="nw" style="margin-top:12px">＋ 산행 공지 올리기</button>`);
+  if (spectator) {
+    $('#nw', s.el).onclick = guest ? () => H.needAuth('산행 공지를 올리려면 가입이 필요해요') : () => { s.close(); H.openCrews?.(); };
+    const { data } = await sb.from('hh_crews').select('id,name,color'); crews = data || [];
+  }
   const since = new Date(Date.now() - 3 * 3600000).toISOString();
-  const EVQ = guest ? EV_COLS : '*'; let q = sb.from('hh_events').select(EVQ); if (!guest) q = q.in('crew_id', crews.map(c => c.id));
+  const EVQ = spectator ? EV_COLS : '*'; let q = sb.from(spectator ? 'hh_public_events' : 'hh_events').select(EVQ); if (!spectator) q = q.in('crew_id', crews.map(c => c.id));
   const { data: evs } = await q.gte('meet_at', since).neq('status', 'cancelled').order('meet_at');
   const ids = (evs || []).map(e => e.id);
-  const { data: js } = ids.length ? await sb.from('hh_event_joins').select(guest ? 'event_id,status' : 'event_id,user_id,status').in('event_id', ids) : { data: [] };
-  const l = $('#l', s.el); l.innerHTML = evs?.length ? '' : `<p class="sub">${guest ? '지금 모집 중인 산행이 없어요. 가입하고 첫 공지를 올려보세요 ⛰️' : '다가오는 산행이 없어요. 첫 공지를 올려보세요 ⛰️'}</p>`;
+  const { data: js } = ids.length ? await sb.from(spectator ? 'hh_public_event_joins' : 'hh_event_joins').select(spectator ? 'event_id,status' : 'event_id,user_id,status').in('event_id', ids) : { data: [] };
+  const l = $('#l', s.el); l.innerHTML = evs?.length ? '' : `<p class="sub">${spectator ? (guest ? '지금 모집 중인 산행이 없어요. 가입하고 첫 공지를 올려보세요 ⛰️' : '지금 공개된 산행이 없어요. 크루에 들어가면 우리 크루 산행이 여기에 모여요 ⛰️') : '다가오는 산행이 없어요. 첫 공지를 올려보세요 ⛰️'}</p>`;
   for (const e of evs || []) {
-    const mine = !guest && js.find(j => j.event_id === e.id && j.user_id === H.profile().id && j.status !== 'cancelled');
+    const mine = !spectator && js.find(j => j.event_id === e.id && j.user_id === H.profile().id && j.status !== 'cancelled');
     const n = js.filter(j => j.event_id === e.id && j.status === 'joined').length;
     const crew = crews.find(c => c.id === e.crew_id);
     const r = h(`<div class="row"><span style="width:10px;height:38px;border-radius:5px;background:${crew?.color || '#5E8C61'}"></span><div class="t"><b>${esc(e.title)}</b><span>${MTNS[e.mountain_id]?.name || ''} · ${fmt(e.meet_at)} · ${esc(crew?.name || '')} · ${n}/${e.capacity}명</span></div>${mine ? `<span class="pill" style="font-size:11px">${mine.status === 'joined' ? '참석' : '대기'}</span>` : ''}</div>`);
     r.onclick = () => { s.close(); openEvent(e.id); }; l.appendChild(r);
   }
-  if (!guest) $('#nw', s.el).onclick = () => { s.close(); newEvent(crews); };
+  if (!spectator) $('#nw', s.el).onclick = () => { s.close(); newEvent(crews); };
 }
 
 export async function newEvent(crews = H.crews(), preset = null, presetCourse = null) {
@@ -65,17 +78,21 @@ export async function newEvent(crews = H.crews(), preset = null, presetCourse = 
 
 export async function openEvent(id) {
   const { h, esc, $, sheet, toast } = H; const me = H.profile().id; const guest = H.guest();
+  const spectator = spectatorMode(); // 손님이거나 아직 크루에 없는 회원 = 구경 모드
   const s = sheet('⛰️ 산행', '<div id="b">불러오는 중…</div>');
   let rt;
   const load = async () => {
-    const [{ data: e }, { data: js0 }] = await Promise.all([sb.from('hh_events').select(guest ? EV_COLS : '*').eq('id', id).single(), guest ? sb.from('hh_event_joins').select('event_id,status,seat').eq('event_id', id) : sb.from('hh_event_joins').select('*').eq('event_id', id).order('joined_at')]);
+    const [{ data: e }, { data: js0 }] = await Promise.all([
+      sb.from(spectator ? 'hh_public_events' : 'hh_events').select(spectator ? EV_COLS : '*').eq('id', id).single(),
+      spectator ? sb.from('hh_public_event_joins').select('event_id,status,seat').eq('event_id', id) : sb.from('hh_event_joins').select('*').eq('event_id', id).order('joined_at'),
+    ]);
     const js = js0 || [];
     if (!e) return $('#b', s.el).innerHTML = '<p class="sub">공지를 찾을 수 없어요</p>';
-    const uids = guest ? [] : js.map(j => j.user_id); const { data: ps } = uids.length ? await sb.from('hh_profiles').select('id,nickname,animal').in('id', uids) : { data: [] };
+    const uids = spectator ? [] : js.map(j => j.user_id); const { data: ps } = uids.length ? await sb.from('hh_profiles').select('id,nickname,animal').in('id', uids) : { data: [] };
     const nm = Object.fromEntries((ps || []).map(p => [p.id, p.nickname]));
-    const mt = MTNS[e.mountain_id] || MTNS.m010; const ph = hikePhase(e); if (!guest && ph.t > 5400 && e.status !== 'closed') rpc('hh_hike_settle', { p_event: id }).catch(() => {});
+    const mt = MTNS[e.mountain_id] || MTNS.m010; const ph = hikePhase(e); if (!spectator && ph.t > 5400 && e.status !== 'closed') rpc('hh_hike_settle', { p_event: id }).catch(() => {});
     const crew = H.crews().find(c => c.id === e.crew_id); const mgr = e.created_by === me || crew?.owner_id === me;
-    const joined = js.filter(j => j.status === 'joined'), waiting = js.filter(j => j.status === 'waiting'); const mine = guest ? null : js.find(j => j.user_id === me && j.status !== 'cancelled');
+    const joined = js.filter(j => j.status === 'joined'), waiting = js.filter(j => j.status === 'waiting'); const mine = spectator ? null : js.find(j => j.user_id === me && j.status !== 'cancelled');
     const b = $('#b', s.el); b.innerHTML = '';
     b.appendChild(h(`<div>
       <h3 style="margin:0 0 6px;font-size:19px">${esc(e.title)}</h3>
@@ -88,7 +105,10 @@ export async function openEvent(id) {
     if (mine?.status === 'joined' && ph.t > -300 && ph.t < (e.course_sec || 420) + 60 && !mine.finished) btn('🚌 탑승하기', 'green', async () => { s.close(); const cs = await loadCourses(); startHike(e, H.me(), { ...H, onAcorn: H.onAcorn }, cs.find(c => c.id === e.course_id)); });
     if (mine?.finished) act.appendChild(h('<span class="pill">✅ 완주</span>'));
     if (ph.t >= 0) { /* 출발 후엔 신청·취소 불가 */ }
-    else if (!mine) btn(joined.length < e.capacity ? `🙋 참석 신청 (🌰${e.fee})` : `⏳ 대기 신청 (🌰${e.fee})`, '', async () => { if (H.needAuth('산행에 참석 신청하려면 가입이 필요해요')) return; try { const st = await rpc('hh_event_join', { p_event: id }); toast(st === 'joined' ? '참석 신청 완료! 좌석을 골라주세요' : '대기 순번에 올렸어요'); H.refresh?.(); load(); } catch (er) { toast(er.message); } });
+    else if (!mine) {
+      if (spectator && !guest) act.appendChild(h('<span class="pill">👀 구경 중 · 참석은 크루에 들어간 뒤에</span>'));
+      else btn(joined.length < e.capacity ? `🙋 참석 신청 (🌰${e.fee})` : `⏳ 대기 신청 (🌰${e.fee})`, '', async () => { if (H.needAuth('산행에 참석 신청하려면 가입이 필요해요')) return; try { const st = await rpc('hh_event_join', { p_event: id }); toast(st === 'joined' ? '참석 신청 완료! 좌석을 골라주세요' : '대기 순번에 올렸어요'); H.refresh?.(); load(); } catch (er) { toast(er.message); } });
+    }
     else btn('신청 취소', 'ghost', async () => { if (!confirm('참석을 취소할까요? 참가비는 돌려받고 좌석은 풀려요')) return; try { await rpc('hh_event_cancel', { p_event: id }); toast('취소했어요 · 참가비 환불'); H.refresh?.(); load(); } catch (er) { toast(er.message); } });
     btn('📅 캘린더', 'ghost', () => { const st = new Date(e.meet_at), en = new Date(st.getTime() + 10 * 60000); const f = d => d.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'; open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title)}&dates=${f(st)}/${f(en)}&details=${encodeURIComponent('하이크하우스 가상 산행 · ' + location.origin)}`, '_blank'); });
     btn('📣 공유', 'ghost', async () => { const text = `⛰️ ${e.title}\n🏔️ ${mt.name} ${mt.peak}\n📅 ${fmt(e.meet_at)} 출발\n👉 같이 가요: ${location.origin}`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('공지 문구를 복사했어요'); } } catch {} });
@@ -106,7 +126,7 @@ export async function openEvent(id) {
           if (num > n) { bus.appendChild(h('<div></div>')); continue; }
           const j = seatOf[num], isMe = !guest && j?.user_id === me; const k = num;
           const el = h(`<button style="padding:6px 0;border-radius:8px;font-size:10px;line-height:1.2;background:${isMe ? '#E08A5B' : j ? '#b9a88f' : '#fff'};color:${isMe || j ? '#fff' : '#3a2e25'}">${k}<br>${j ? esc((nm[j.user_id] || '').slice(0, 4)) : ''}</button>`);
-          el.onclick = async () => { if (j && !isMe) return toast(`${nm[j.user_id] || '회원'}님 좌석이에요`); if (H.needAuth('버스 좌석을 고르려면 가입이 필요해요')) return; try { await rpc('hh_pick_seat', { p_event: id, p_seat: isMe ? null : k }); load(); } catch (er) { toast(er.message); load(); } };
+          el.onclick = async () => { if (j && !isMe) return toast(`${nm[j.user_id] || '회원'}님 좌석이에요`); if (spectator && !guest) return toast('참석한 크루 회원만 좌석을 고를 수 있어요'); if (H.needAuth('버스 좌석을 고르려면 가입이 필요해요')) return; try { await rpc('hh_pick_seat', { p_event: id, p_seat: isMe ? null : k }); load(); } catch (er) { toast(er.message); load(); } };
           bus.appendChild(el); num++;
         }
       }
@@ -116,9 +136,9 @@ export async function openEvent(id) {
         b.appendChild(h(`<div class="sub" style="margin:14px 0 4px">👥 참석자</div>`));
     const list = h('<div></div>');
     const rows = joined;
-    rows.forEach((j, i) => { const r = h(`<div class="row" style="padding:7px 0"><div class="t"><b style="font-size:14px">${i + 1}. ${esc(guest ? '참석자' : nm[j.user_id] || '회원')}</b></div><span style="font-size:12px;color:#8a7a6a">${j.seat ? j.seat + '번' : ''}</span>${j.finished ? '<span>✅</span>' : j.noshow ? '<span title="노쇼">🚫</span>' : ''}</div>`);
+    rows.forEach((j, i) => { const r = h(`<div class="row" style="padding:7px 0"><div class="t"><b style="font-size:14px">${i + 1}. ${esc(spectator ? '참석자' : nm[j.user_id] || '회원')}</b></div><span style="font-size:12px;color:#8a7a6a">${j.seat ? j.seat + '번' : ''}</span>${j.finished ? '<span>✅</span>' : j.noshow ? '<span title="노쇼">🚫</span>' : ''}</div>`);
       list.appendChild(r); });
-    waiting.forEach((j, i) => list.appendChild(h(`<div class="row" style="padding:7px 0;opacity:.6"><div class="t"><b style="font-size:14px">대기 ${i + 1}. ${esc(guest ? '대기자' : nm[j.user_id] || '회원')}</b></div></div>`)));
+    waiting.forEach((j, i) => list.appendChild(h(`<div class="row" style="padding:7px 0;opacity:.6"><div class="t"><b style="font-size:14px">대기 ${i + 1}. ${esc(spectator ? '대기자' : nm[j.user_id] || '회원')}</b></div></div>`)));
     b.appendChild(list);
     if (mgr) {
       const tools = h(`<div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm ghost" id="cl">${e.status === 'open' ? '모집 마감' : '모집 다시 열기'}</button></div>`);
@@ -127,6 +147,6 @@ export async function openEvent(id) {
     }
   };
   await load();
-  if (guest) return;
+  if (spectator) return;
   rt = sb.channel('hh-ev-' + id).on('postgres_changes', { event: '*', schema: 'public', table: 'hh_event_joins', filter: `event_id=eq.${id}` }, () => { if (document.body.contains(s.el)) load(); else sb.removeChannel(rt); }).subscribe();
 }

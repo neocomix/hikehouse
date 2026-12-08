@@ -273,7 +273,7 @@ function workGame() {
     try { const before = profile.acorns; profile.acorns = await rpc('hh_work', { p_served: served }); updHud(); s.el.innerHTML = `<h3>알바 끝! 🎉</h3><p class="sub">${served}명 서빙 · 도토리 +${profile.acorns - before}</p><button class="btn">좋아요</button>`; } catch (e) { s.el.innerHTML = `<h3>알바 끝!</h3><p class="sub">${esc(e.message)}</p><button class="btn">확인</button>`; }
     $('button', s.el).onclick = s.close; }, 1000);
 }
-initEvents({ h, esc, $, sheet, toast, needAuth, guest: () => guest, profile: () => profile, crews: () => myCrews, me: () => world.me,
+initEvents({ h, esc, $, sheet, toast, needAuth, guest: () => guest, profile: () => profile, crews: () => myCrews, me: () => world.me, openCrews,
   onAcorn: (g) => { profile.acorns += g; profile.hikes = (profile.hikes || 0) + 1; updHud(); },
   refresh: async () => { const { data } = await sb.from('hh_profiles').select('acorns,hikes,noshows').eq('id', profile.id).single(); if (data) Object.assign(profile, data); updHud(); } });
 
