@@ -1,22 +1,22 @@
 {
-  "name": "sierra-산악회",
+  "name": "hikehouse",
   "private": true,
-  "version": "0.0.0",
-  "type": "module",
+  "version": "1.0.0",
+  "description": "하이크하우스 — 산악회·등산 크루의 2D 힐링 산장",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
   },
+  "author": "오르션 AURCEAN",
   "dependencies": {
-    "react": "^19.2.3",
-    "react-dom": "^19.2.3",
-    "lucide-react": "^0.562.0"
+    "@supabase/supabase-js": "^2.119.0"
   },
   "devDependencies": {
-    "@types/node": "^22.14.0",
-    "@vitejs/plugin-react": "^5.0.0",
-    "typescript": "~5.8.2",
-    "vite": "^6.2.0"
+    "vite": "^8.3.8"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
   }
 }

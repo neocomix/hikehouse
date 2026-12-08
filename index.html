@@ -1,50 +1,34 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SIERRA 산악회</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
-    <style>
-      body {
-        font-family: 'Noto Sans KR', sans-serif;
-        overflow-x: hidden;
-      }
-      /* Tesla-like smooth scroll behavior */
-      html {
-        scroll-behavior: smooth;
-      }
-      /* Hide scrollbar for cleaner look in some browsers */
-      ::-webkit-scrollbar {
-        width: 8px;
-      }
-      ::-webkit-scrollbar-track {
-        background: #f1f1f1; 
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #888; 
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: #555; 
-      }
-    </style>
-  <script type="importmap">
-{
-  "imports": {
-    "react": "https://esm.sh/react@^19.2.3",
-    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
-    "react/": "https://esm.sh/react@^19.2.3/",
-    "lucide-react": "https://esm.sh/lucide-react@^0.562.0"
-  }
-}
-</script>
-<link rel="stylesheet" href="/index.css">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<meta name="theme-color" content="#3f5e45" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/icon.svg" />
+<title>하이크하우스 · 산악회·등산 크루의 작은 산장</title>
+<meta name="description" content="산악회·등산 크루가 모이는 2D 힐링 산장. 100대 명산 스탬프, 다 같이 떠나는 가상 산행, 오두막 꾸미기. 가입 없이 구경할 수 있어요." />
+<link rel="canonical" href="https://hike.aurcean.com/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="하이크하우스" />
+<meta property="og:locale" content="ko_KR" />
+<meta property="og:url" content="https://hike.aurcean.com/" />
+<meta property="og:title" content="하이크하우스 · 산악회·등산 크루의 작은 산장" />
+<meta property="og:description" content="100대 명산 스탬프 · 가상 산행 · 오두막 꾸미기. 가입 없이 바로 구경해 보세요." />
+<meta property="og:image" content="https://hike.aurcean.com/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="하이크하우스 — 산과 오두막 그림" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="하이크하우스 · 산악회·등산 크루의 작은 산장" />
+<meta name="twitter:description" content="100대 명산 스탬프 · 가상 산행 · 오두막 꾸미기" />
+<meta name="twitter:image" content="https://hike.aurcean.com/og.png" />
+<meta name="author" content="오르션 AURCEAN" />
 </head>
-  <body>
-    <div id="root"></div>
-  <script type="module" src="/index.tsx"></script>
+<body>
+<canvas id="game"></canvas>
+<div id="ui"></div>
+<script type="module" src="/src/main.js"></script>
 </body>
 </html>

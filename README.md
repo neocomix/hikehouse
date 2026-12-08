@@ -1,20 +1,24 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# 하이크하우스 (HikeHouse)
 
-# Run and deploy your AI Studio app
+산악회·등산 크루를 위한 모바일 2D 힐링 산장. 100대 명산 스탬프북(코스 607개), 다 같이 떠나는 가상 산행, 오두막·크루하우스 꾸미기, 자연 소리·불멍.
+가입 없이 **구경 모드**로 모든 화면을 볼 수 있고, 신청·구매·꾸미기 같은 행동만 가입이 필요해요.
 
-This contains everything you need to run your app locally.
+- 주소: https://hike.aurcean.com · 만든 곳: [오르션 AURCEAN](https://aurcean.com)
+- 기술: Vite + 바닐라 JS(Canvas 2D) + Supabase(`hh_` 테이블)
 
-View your app in AI Studio: https://ai.studio/apps/drive/1obOv33BUaskTdJZ7RwEqYamTo1f469qM
+## 로컬 개발
+```bash
+npm ci
+npm run dev        # http://localhost:5173
+npm run build      # dist/ 생성
+npm run preview    # 빌드 결과 확인
+```
+Node 20.19 이상(권장 22). `.env` 필요 없음 — `src/supa.js`의 키는 공개용(publishable) 키예요.
 
-## Run Locally
+## 배포
+Cloudflare Pages 정적 사이트. 설정과 Supabase 대시보드에서 할 일은 [DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md) 참고.
 
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## 폴더
+- `src/` 앱 코드 · `public/` 정적 파일(`courses.json`, `og.png`, `_headers`)
+- `tools/` 코스 데이터 변환(`parse.py`, `build.py`), OG 이미지 생성(`og.py`)
+- `PLAN.md` 기획·진행 기록
