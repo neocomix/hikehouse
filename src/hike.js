@@ -4,7 +4,7 @@ import { drawAnimal } from './art.js';
 
 import { MTN, THEME, quizFor, TIER } from './mountains.js';
 export const MTNS = MTN;
-const COMMON_Q = [['산에서 길을 잃으면 먼저 할 일은?', ['왔던 길로 되돌아가기', '계곡 따라 내려가기', '무조건 뛰기'], 0], ['하산할 때 무릎 보호에 좋은 것은?', ['스틱 사용', '뛰어 내려가기', '맨발'], 0], ['다음 중 진달래과 꽃은?', ['철쭉', '민들레', '해바라기'], 0], ['등산 중 물 마시기 요령은?', ['조금씩 자주', '정상에서 한 번에', '안 마시기'], 0], ['국립공원에서 하면 안 되는 것은?', ['취사', '사진 찍기', '인사하기'], 0], ['리본(시그널기)은 왜 달까?', ['길 표시', '장식', '날씨 예보'], 0]];
+const COMMON_Q = [['산에서 길을 잃었을 때 가장 먼저 할 일은?', ['왔던 길로 되돌아가기', '계곡 따라 내려가기', '무조건 뛰기'], 0], ['하산할 때 무릎을 보호하려면?', ['스틱 사용', '뛰어 내려가기', '맨발'], 0], ['다음 중 진달래과 꽃은?', ['철쭉', '민들레', '해바라기'], 0], ['등산할 때 물 마시는 요령은?', ['조금씩 자주', '정상에서 한 번에', '안 마시기'], 0], ['국립공원에서 하면 안 되는 것은?', ['취사', '사진 찍기', '인사하기'], 0], ['리본(시그널기)은 왜 달까?', ['길 표시', '장식', '날씨 예보'], 0]];
 
 // 코스별 일정: 길이·구간 수는 코스 소요시간에 비례 (5~12분, 종주는 최대 20분)
 const TYPES = ['s1', 's2', 's3', 's4'];
@@ -92,7 +92,7 @@ export function startHike(ev, me, H, course = null) {
     if (p === 'board') { row(`<div><b>🚌 ${m.name} 가는 버스</b><p class="sub" style="margin:4px 0 10px">출발까지 기다리는 동안 인사 나눠요</p></div>`); emoBar(['👋', '😄', '🥾', '☕']); }
     if (p === 'bus') { row(`<div><b>🛣️ 휴게소 간식 고르기</b><p class="sub" style="margin:4px 0 10px">하나 고르면 ⭐+3</p></div>`); const b = row('<div style="display:flex;gap:8px"></div>'); ['🍢 어묵', '🥔 감자', '🌭 소떡소떡', '☕ 커피'].forEach(x => { const k = H.h(`<button class="btn sm ghost" style="flex:1">${x}</button>`); k.onclick = () => { if (segDone.bus) return; segDone.bus = 1; add(3); emote(x.split(' ')[0]); b.innerHTML = `<p class="sub">${x} 먹고 힘내요!</p>`; }; b.appendChild(k); }); }
     if (p === 's1') { // 타이밍
-      const zone = 28 - T * 3; row('<div><b>🪜 돌계단 오르기</b><p class="sub" style="margin:4px 0 8px">초록 칸에서 탭! 성공 ⭐+2</p></div>');
+      const zone = 28 - T * 3; row('<div><b>🪜 돌계단 오르기</b><p class="sub" style="margin:4px 0 8px">초록 칸에 맞춰 탭! 성공하면 ⭐+2</p></div>');
       const bar = row(`<div style="position:relative;height:34px;background:#efe3d2;border-radius:10px;overflow:hidden;margin-bottom:10px"><div style="position:absolute;left:${50 - zone / 2}%;width:${zone}%;top:0;bottom:0;background:#9cc89c"></div><div id="mk" style="position:absolute;width:6px;top:0;bottom:0;background:#3a2e25;left:0"></div></div>`);
       const btn = row('<button class="btn">👣 한 발!</button>'); let pos = 0, dir = 1, speed = 1 + T * 0.25;
       missionTimer = setInterval(() => { pos += dir * speed; if (pos > 100 || pos < 0) dir *= -1; bar.querySelector('#mk').style.left = Math.max(0, Math.min(97, pos)) + '%'; }, 16);
@@ -111,10 +111,10 @@ export function startHike(ev, me, H, course = null) {
       missionTimer = setInterval(() => { const kinds = [['🌰', 2], th.item, ['🗑️', 3], ['🐍', -4]]; const [e, v] = kinds[Math.random() < 0.08 + T * 0.05 ? 3 : Math.random() * 3 | 0]; const it = H.h(`<button style="position:absolute;font-size:34px;background:none;left:${Math.random() * 82}%;top:${Math.random() * 70}%">${e}</button>`); it.onclick = () => { add(v); it.textContent = v > 0 ? `+${v}` : '😱'; it.style.fontSize = '18px'; it.onclick = null; setTimeout(() => it.remove(), 400); }; field.appendChild(it); setTimeout(() => it.remove(), 1900 - T * 150); }, 600 - T * 30);
     }
     if (p === 's4') { // 협동
-      row('<div><b>💦 깔딱고개 · 서로 끌어주기</b><p class="sub" style="margin:4px 0 8px">지친 동료(💦)를 끌어주면 ⭐+4 · 버튼 연타로 오르기</p></div>');
+      row('<div><b>💦 깔딱고개 · 서로 끌어주기</b><p class="sub" style="margin:4px 0 8px">지친 동료(💦)를 끌어주면 ⭐+4 · 버튼을 연타해 올라가요</p></div>');
       const list = row('<div style="display:flex;gap:6px;flex-wrap:wrap;min-height:40px;margin-bottom:8px"></div>');
       const climb = row('<button class="btn">🧗 영차! (연타)</button>'); let taps = 0;
-      climb.onclick = () => { if (tired) return H.toast('지쳤어요… 동료가 끌어주거나 잠깐 쉬어요'); if (++taps % 3 === 0) add(1); };
+      climb.onclick = () => { if (tired) return H.toast('지쳤어요… 동료가 끌어주길 기다리거나 잠깐 쉬어가요'); if (++taps % 3 === 0) add(1); };
       missionTimer = setInterval(() => {
         if (!tired && Math.random() < 0.05 + T * 0.03) { tired = true; setTimeout(() => { tired = false; }, 7000); }
         list.innerHTML = ''; const tiredOnes = [...people.entries()].filter(([, o]) => o.tired);
@@ -129,16 +129,16 @@ export function startHike(ev, me, H, course = null) {
       [['🛏️ 침낭 펴기', 3], ['🍜 라면 끓이기', 3], ['🔦 헤드랜턴 충전', 2], ['⭐ 별 보기', 2]].forEach(([x, v]) => { const k = H.h(`<button class="btn ghost">${x}</button>`); let taps = 0; k.onclick = () => { if (done[x]) return; if (++taps >= 5) { done[x] = 1; add(v); emote(x.split(' ')[0]); k.textContent = '✅ ' + x.slice(2); } else k.textContent = `${x} ${'·'.repeat(taps)}`; }; b.appendChild(k); });
     }
     if (p === 'summit') {
-      row(`<div><b>⛰️ ${m.name} ${m.peak} 도착!</b><p class="sub" style="margin:4px 0 10px">${teamScore() >= teamTarget() ? (all().length >= m.minParty ? '🎉 팀 목표 달성! 정복 성공 — 스탬프가 찍혀요' : `팀 목표는 달성! 하지만 이 산은 ${m.minParty}명 이상이어야 정복돼요`) : '팀 목표 미달… 정상은 밟았지만 정복 스탬프는 다음 기회에'}</p></div>`);
+      row(`<div><b>⛰️ ${m.name} ${m.peak} 도착!</b><p class="sub" style="margin:4px 0 10px">${teamScore() >= teamTarget() ? (all().length >= m.minParty ? '🎉 팀 목표 달성! 정복 성공 — 스탬프가 찍혀요' : `팀 목표는 달성! 하지만 이 산은 ${m.minParty}명 이상 모여야 정복할 수 있어요`) : '팀 목표 미달… 정상은 밟았지만 정복 스탬프는 다음 기회에'}</p></div>`);
       emoBar(['🙌 야호!', '📸', '🥹', '🍫']);
       const b = row('<button class="btn green" style="margin-top:8px">📸 단체 인증샷 저장·공유</button>'); b.onclick = groupPhoto;
     }
     if (p === 'party') {
       finish();
-      row('<div><b>🍶 하산 후 뒤풀이</b><p class="sub" style="margin:4px 0 10px">메뉴를 시키면 머리 위에 떠요</p></div>');
+      row('<div><b>🍶 하산 후 뒤풀이</b><p class="sub" style="margin:4px 0 10px">메뉴를 시키면 캐릭터 머리 위에 떠요</p></div>');
       emoBar(['🥞 파전', '🍶 막걸리', '🍲 도토리묵', '🍜 라면', '🍗 백숙']);
     }
-    if (p === 'end') { finish(); row(`<div style="text-align:center"><b>오늘 산행 끝! 수고했어요 🌿</b><p class="sub">스탬프북에서 내 명산 기록을 확인해요</p></div>`); const b = row('<button class="btn">라운지로 돌아가기</button>'); b.onclick = close; }
+    if (p === 'end') { finish(); row(`<div style="text-align:center"><b>오늘 산행 끝! 수고 많았어요 🌿</b><p class="sub">스탬프북에서 내 명산 기록을 확인해 보세요</p></div>`); const b = row('<button class="btn">라운지로 돌아가기</button>'); b.onclick = close; }
   }
   function emoBar(list) { const d = H.h('<div style="display:flex;gap:6px;flex-wrap:wrap"></div>'); list.forEach(x => { const b = H.h(`<button class="btn sm ghost">${x}</button>`); b.onclick = () => emote(x.split(' ')[0]); d.appendChild(b); }); ms.appendChild(d); }
   async function finish() {
