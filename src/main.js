@@ -40,7 +40,7 @@ function authScreen(mode = 'login', msg = '') {
     <input class="field" id="pw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}">
     <div class="err" id="er">${esc(msg)}</div>
     <button class="btn" id="go">${mode === 'login' ? '산장 들어가기' : '가입하고 인증 메일 받기'}</button>
-    ${mode === 'login' ? '<button class="link" id="fg">비밀번호를 잊었어요</button>' : '<p class="sub" style="margin-top:12px;font-size:13px">가입하면 인증 메일을 보내드려요. 메일 속 링크를 누르면 바로 입장할 수 있어요.</p>'}
+    ${mode === 'login' ? '<button class="link" id="fg">비밀번호를 잊었어요</button>' : '<p class="sub" style="margin-top:12px;font-size:13px">가입하면 인증 메일을 보내드려요. 메일 속 링크를 누르면 바로 입장할 수 있어요. 가입하면 <a href="/terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의하는 것으로 봅니다. 만 14세 이상만 가입할 수 있어요.</p>'}
   </div></div>`);
   ui.appendChild(el);
   el.querySelectorAll('.seg button').forEach(b => b.onclick = () => authScreen(b.dataset.m));
@@ -391,7 +391,7 @@ function openSettings() {
   $('#lo', s.el).onclick = async () => { await sb.auth.signOut(); location.reload(); };
 }
 
-const CREDIT = '<p class="credit">하이크하우스 · 만든 곳 <a href="https://aurcean.com" target="_blank" rel="noopener">오르션 AURCEAN</a></p>';
+const CREDIT = '<p class="credit">하이크하우스 · 만든 곳 <a href="https://aurcean.com" target="_blank" rel="noopener">오르션 AURCEAN</a><br><a href="/terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="/privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a><br>대표 권택준 · 사업자등록번호 609-35-66228 · 통신판매업 신고 제2026-화성동탄-0462호<br>경기도 화성시 동탄구 동탄감배산로 143 유림노르웨이숲 202동 1901호 · 전화 0502-1918-0704 · matthew@aurcean.com</p>';
 function grade(p) { const v = (p.hikes || 0) - 2 * (p.noshows || 0); return v >= 50 ? { ico: '🏔️', name: '산신령' } : v >= 20 ? { ico: '🌲', name: '산벗' } : v >= 5 ? { ico: '🥾', name: '산린이' } : { ico: '🌱', name: '새싹' }; }
 
 // ---------- 시작 ----------
