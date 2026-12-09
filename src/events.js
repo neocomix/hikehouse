@@ -24,8 +24,8 @@ export async function openBoard(crewFilter = null) {
   const guest = H.guest(); let crews = crewFilter ? [crewFilter] : H.crews();
   const spectator = spectatorMode(crewFilter);
   const hint = !spectator ? '' : guest
-    ? '<p class="sub">👀 구경 중 · 공지를 눌러 자세히 볼 수 있어요. 참석 신청은 가입 후!</p>'
-    : '<p class="sub">👀 아직 크루에 없어서 구경 중이에요 · 크루들이 연 공개 산행을 둘러볼 수 있어요. 참석은 크루에 들어간 뒤에!</p>';
+    ? '<p class="sub">👀 구경 중 · 공지를 누르면 자세히 볼 수 있어요. 참석 신청은 가입한 뒤에!</p>'
+    : '<p class="sub">👀 아직 가입한 크루가 없어요 · 공개 산행은 둘러볼 수 있고, 참석은 크루 가입 후에 가능해요!</p>';
   const s = sheet('📌 산행 게시판', `${hint}<div id="l">불러오는 중…</div><button class="btn green" id="nw" style="margin-top:12px">＋ 산행 공지 올리기</button>`);
   if (spectator) {
     $('#nw', s.el).onclick = guest ? () => H.needAuth('산행 공지를 올리려면 가입이 필요해요') : () => { s.close(); H.openCrews?.(); };
@@ -53,7 +53,7 @@ export async function newEvent(crews = H.crews(), preset = null, presetCourse = 
   const d = new Date(Date.now() + 30 * 60000); d.setSeconds(0, 0); d.setMinutes(Math.ceil(d.getMinutes() / 10) * 10);
   const local = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const s = sheet('⛰️ 가상 산행 모집', `
-    <p class="sub">정한 시간에 다 같이 버스를 타고 출발해요. 약 7분 동안 미션을 하며 정상까지! 완주하면 참가비 환급 + 산별 보상 도토리.</p>
+    <p class="sub">정한 시간에 다 같이 버스를 타고 출발해요. 약 7분간 미션을 깨며 정상까지! 완주하면 참가비를 돌려받고 산마다 도토리도 받아요.</p>
     <select class="field" id="cr">${crews.map(c => `<option value="${c.id}">${H.esc(c.name)}</option>`).join('')}</select>
     <select class="field" id="mt">${[1, 2, 3, 4, 5].map(t => `<optgroup label="${TIER[t]}">${MOUNTAINS100.filter(m => m.tier === t).map(m => `<option value="${m.id}" ${preset === m.id ? 'selected' : ''}>${m.name} ${m.h}m · 보상 🌰${m.reward}${m.minParty > 1 ? ` · ${m.minParty}인 이상` : ''}</option>`).join('')}</optgroup>`).join('')}</select>
     <select class="field" id="co"></select>
@@ -68,7 +68,7 @@ export async function newEvent(crews = H.crews(), preset = null, presetCourse = 
   $('#mt', s.el).onchange = fillCourses; fillCourses();
   $('#go', s.el).onclick = async () => {
     const v = (id) => $('#' + id, s.el).value.trim(); const m = MTNS[v('mt')]; const c = cs.find(x => x.id === v('co'));
-    const at = new Date(v('at')); if (at < Date.now() + 60000) return toast('출발은 지금부터 1분 이후로 정해주세요');
+    const at = new Date(v('at')); if (at < Date.now() + 60000) return toast('출발 시각은 지금부터 1분 뒤로 정해주세요');
     const row = { crew_id: v('cr'), mountain_id: v('mt'), course_id: c?.id || null, course_name: c?.name || null, course_tier: c?.tier || m.tier, course_sec: courseSec(c), title: v('tt') || (c ? `${m.name} ${c.name}` : `${m.name} ${m.peak} 같이 가요`), mountain: m.name, meet_at: at.toISOString(), capacity: Math.max(1, +v('cp') || 20), bus_seats: Math.min(60, Math.max(0, +v('bs') || 0)), fee: Math.max(0, +v('fe') || 0), notes: v('nt') || null, created_by: H.profile().id };
     const { data, error } = await sb.from('hh_events').insert(row).select().single();
     if (error) return toast(error.message);
@@ -107,9 +107,9 @@ export async function openEvent(id) {
     if (ph.t >= 0) { /* 출발 후엔 신청·취소 불가 */ }
     else if (!mine) {
       if (spectator && !guest) act.appendChild(h('<span class="pill">👀 구경 중 · 참석은 크루에 들어간 뒤에</span>'));
-      else btn(joined.length < e.capacity ? `🙋 참석 신청 (🌰${e.fee})` : `⏳ 대기 신청 (🌰${e.fee})`, '', async () => { if (H.needAuth('산행에 참석 신청하려면 가입이 필요해요')) return; try { const st = await rpc('hh_event_join', { p_event: id }); toast(st === 'joined' ? '참석 신청 완료! 좌석을 골라주세요' : '대기 순번에 올렸어요'); H.refresh?.(); load(); } catch (er) { toast(er.message); } });
+      else btn(joined.length < e.capacity ? `🙋 참석 신청 (🌰${e.fee})` : `⏳ 대기 신청 (🌰${e.fee})`, '', async () => { if (H.needAuth('산행에 참석 신청하려면 가입이 필요해요')) return; try { const st = await rpc('hh_event_join', { p_event: id }); toast(st === 'joined' ? '참석 신청 완료! 좌석을 골라주세요' : '대기 명단에 올렸어요'); H.refresh?.(); load(); } catch (er) { toast(er.message); } });
     }
-    else btn('신청 취소', 'ghost', async () => { if (!confirm('참석을 취소할까요? 참가비는 돌려받고 좌석은 풀려요')) return; try { await rpc('hh_event_cancel', { p_event: id }); toast('취소했어요 · 참가비 환불'); H.refresh?.(); load(); } catch (er) { toast(er.message); } });
+    else btn('신청 취소', 'ghost', async () => { if (!confirm('참석을 취소할까요? 참가비는 돌려드리고 좌석은 비워둘게요')) return; try { await rpc('hh_event_cancel', { p_event: id }); toast('취소 완료 · 참가비를 돌려드렸어요'); H.refresh?.(); load(); } catch (er) { toast(er.message); } });
     btn('📅 캘린더', 'ghost', () => { const st = new Date(e.meet_at), en = new Date(st.getTime() + 10 * 60000); const f = d => d.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'; open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title)}&dates=${f(st)}/${f(en)}&details=${encodeURIComponent('하이크하우스 가상 산행 · ' + location.origin)}`, '_blank'); });
     btn('📣 공유', 'ghost', async () => { const text = `⛰️ ${e.title}\n🏔️ ${mt.name} ${mt.peak}\n📅 ${fmt(e.meet_at)} 출발\n👉 같이 가요: ${location.origin}`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('공지 문구를 복사했어요'); } } catch {} });
     // 버스 좌석
@@ -126,7 +126,7 @@ export async function openEvent(id) {
           if (num > n) { bus.appendChild(h('<div></div>')); continue; }
           const j = seatOf[num], isMe = !guest && j?.user_id === me; const k = num;
           const el = h(`<button style="padding:6px 0;border-radius:8px;font-size:10px;line-height:1.2;background:${isMe ? '#E08A5B' : j ? '#b9a88f' : '#fff'};color:${isMe || j ? '#fff' : '#3a2e25'}">${k}<br>${j ? esc((nm[j.user_id] || '').slice(0, 4)) : ''}</button>`);
-          el.onclick = async () => { if (j && !isMe) return toast(`${nm[j.user_id] || '회원'}님 좌석이에요`); if (spectator && !guest) return toast('참석한 크루 회원만 좌석을 고를 수 있어요'); if (H.needAuth('버스 좌석을 고르려면 가입이 필요해요')) return; try { await rpc('hh_pick_seat', { p_event: id, p_seat: isMe ? null : k }); load(); } catch (er) { toast(er.message); load(); } };
+          el.onclick = async () => { if (j && !isMe) return toast(`${nm[j.user_id] || '회원'}님 좌석이에요`); if (spectator && !guest) return toast('참석 신청한 크루원만 좌석을 고를 수 있어요'); if (H.needAuth('버스 좌석을 고르려면 가입이 필요해요')) return; try { await rpc('hh_pick_seat', { p_event: id, p_seat: isMe ? null : k }); load(); } catch (er) { toast(er.message); load(); } };
           bus.appendChild(el); num++;
         }
       }

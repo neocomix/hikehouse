@@ -40,7 +40,7 @@ function authScreen(mode = 'login', msg = '') {
     <input class="field" id="pw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}">
     <div class="err" id="er">${esc(msg)}</div>
     <button class="btn" id="go">${mode === 'login' ? '산장 들어가기' : '가입하고 인증 메일 받기'}</button>
-    ${mode === 'login' ? '<button class="link" id="fg">비밀번호를 잊었어요</button>' : '<p class="sub" style="margin-top:12px;font-size:13px">가입하면 인증 메일이 가요. 메일의 링크를 누르면 바로 들어올 수 있어요.</p>'}
+    ${mode === 'login' ? '<button class="link" id="fg">비밀번호를 잊었어요</button>' : '<p class="sub" style="margin-top:12px;font-size:13px">가입하면 인증 메일을 보내드려요. 메일 속 링크를 누르면 바로 입장할 수 있어요.</p>'}
   </div></div>`);
   ui.appendChild(el);
   el.querySelectorAll('.seg button').forEach(b => b.onclick = () => authScreen(b.dataset.m));
@@ -48,13 +48,13 @@ function authScreen(mode = 'login', msg = '') {
   const em = $('#em'), pw = $('#pw'), er = $('#er'); em.value = store.get('email', '');
   $('#go').onclick = async () => {
     er.textContent = ''; const email = em.value.trim(), password = pw.value; store.set('email', email);
-    if (!email || password.length < 6) return er.textContent = '이메일과 6자 이상 비밀번호를 넣어주세요';
+    if (!email || password.length < 6) return er.textContent = '이메일과 비밀번호(6자 이상)를 입력해 주세요';
     $('#go').disabled = true;
     if (mode === 'signup') {
       const { error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } });
       $('#go').disabled = false;
       if (error) return er.textContent = korErr(error.message);
-      return authScreen('login', '📮 인증 메일을 보냈어요! 메일함(스팸함도)에서 링크를 눌러주세요.');
+      return authScreen('login', '📮 인증 메일을 보냈어요! 메일함(또는 스팸함)에서 링크를 눌러주세요.');
     }
     const { error } = await sb.auth.signInWithPassword({ email, password }); $('#go').disabled = false;
     if (error) {
@@ -62,11 +62,11 @@ function authScreen(mode = 'login', msg = '') {
       if (/confirm/i.test(error.message)) { const b = h('<button class="link">인증 메일 다시 보내기</button>'); b.onclick = async () => { await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin } }); toast('인증 메일을 다시 보냈어요'); }; er.after(b); }
     }
   };
-  const fg = $('#fg'); if (fg) fg.onclick = async () => { const email = em.value.trim(); if (!email) return er.textContent = '이메일을 먼저 넣어주세요'; await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin }); er.textContent = '비밀번호 재설정 메일을 보냈어요'; };
+  const fg = $('#fg'); if (fg) fg.onclick = async () => { const email = em.value.trim(); if (!email) return er.textContent = '이메일을 먼저 입력해 주세요'; await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin }); er.textContent = '비밀번호 재설정 메일을 보냈어요'; };
 }
 function korErr(m) {
   if (/Invalid login/i.test(m)) return '이메일 또는 비밀번호가 맞지 않아요';
-  if (/confirm/i.test(m)) return '메일 인증이 아직이에요. 메일함을 확인해 주세요';
+  if (/confirm/i.test(m)) return '아직 메일 인증 전이에요. 메일함을 확인해 주세요';
   if (/already registered/i.test(m)) return '이미 가입된 이메일이에요. 로그인해 주세요';
   if (/rate|seconds/i.test(m)) return '잠시 후 다시 시도해 주세요';
   return m;
@@ -115,11 +115,11 @@ async function startGame() {
 function goLounge() { enterRoom(lounge()); updHud(); }
 async function goCabin(ownerId = profile.id, nick = profile.nickname) {
   const { data, error } = await sb.from('hh_rooms').select('*').eq('kind', 'cabin').eq('owner_user', ownerId).maybeSingle();
-  if (error || !data) return toast(ownerId === profile.id ? '오두막을 못 찾았어요' : '이 오두막은 지금 들어갈 수 없어요 🔒');
+  if (error || !data) return toast(ownerId === profile.id ? '오두막을 찾을 수 없어요' : '이 오두막은 지금 들어갈 수 없어요 🔒');
   const r = roomFromRow(data, `${nick}의 오두막`); r.canEdit = ownerId === profile.id; enterRoom(r); updHud();
 }
 async function goCrew(crew) {
-  const { data } = await sb.from('hh_rooms').select('*').eq('crew_id', crew.id).maybeSingle(); if (!data) return toast('크루하우스를 못 찾았어요');
+  const { data } = await sb.from('hh_rooms').select('*').eq('crew_id', crew.id).maybeSingle(); if (!data) return toast('크루하우스를 찾을 수 없어요');
   const r = roomFromRow(data, `${crew.name} 크루하우스`); r.crew = crew; r.canEdit = myCrews.some(c => c.id === crew.id); r.wall = data.layout?.wall || 'pine'; enterRoom(r); updHud();
 }
 
@@ -137,7 +137,7 @@ function buildHud() {
   hud.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setPose(b.dataset.p));
   $('#chat').onsubmit = (e) => { e.preventDefault(); const i = $('#chat input'); const v = i.value.trim(); if (v) say(v); i.value = ''; i.blur(); };
   $('#acorn').onclick = () => openShop();
-  if (guest) { const b = h(`<button class="pill" style="background:#E08A5B;color:#fff">가입 ✨</button>`); b.onclick = () => authScreen('signup'); $('.hud').insertBefore(b, $('#cnt')); $('#acorn').style.display = 'none'; setTimeout(() => toast(store.get('invite') ? '🎟️ 초대받은 크루가 있어요! 가입하면 바로 들어가요' : '👀 구경 중이에요. 마음에 들면 가입해서 내 오두막을 만들어요'), 800); }
+  if (guest) { const b = h(`<button class="pill" style="background:#E08A5B;color:#fff">가입 ✨</button>`); b.onclick = () => authScreen('signup'); $('.hud').insertBefore(b, $('#cnt')); $('#acorn').style.display = 'none'; setTimeout(() => toast(store.get('invite') ? '🎟️ 초대받은 크루가 있어요! 가입하면 바로 합류해요' : '👀 구경 중이에요. 마음에 들면 가입하고 내 오두막도 만들어 보세요'), 800); }
   $('#wx').onclick = openSettings;
   joystick($('#joy'));
   world.onCount = (n) => { $('#cnt').textContent = `👥 ${n}`; };
@@ -153,7 +153,7 @@ function buildHud() {
   world.onPlayerTap = (id, o) => {
     const s = sheet(`${esc(o.nick)} <span style="font-size:13px;color:#8a7a6a">${ANIMALS[o.animal]?.name || ''}</span>`, `<div style="display:flex;gap:8px"><button class="btn sm green" id="hi">👋 인사하기</button><button class="btn sm" id="vs">🏠 오두막 놀러가기</button></div>`);
     $('#hi', s.el).onclick = () => { say(`${o.nick}님 안녕하세요! 👋`); s.close(); };
-    $('#vs', s.el).onclick = () => { s.close(); if (!needAuth('오두막 구경은 가입 후 할 수 있어요')) goCabin(id, o.nick); };
+    $('#vs', s.el).onclick = () => { s.close(); if (!needAuth('가입하면 다른 오두막도 구경할 수 있어요')) goCabin(id, o.nick); };
   };
 }
 function updHud() {
@@ -164,13 +164,13 @@ function updHud() {
   $('#acorn').textContent = `🌰 ${profile.acorns}`;
   const side = $('#side'); side.innerHTML = '';
   const add = (ico, label, fn) => { const b = h(`<button class="ib">${ico}<small>${label}</small></button>`); b.onclick = fn; side.appendChild(b); };
-  add('🎧', '자연소리', openSound); add('📕', '명산100', openStamps);
+  add('🎧', '자연의 소리', openSound); add('📕', '명산100', openStamps);
   if (r?.kind !== 'lounge') { if (r.canEdit) add('🎨', '꾸미기', startEdit); add('📖', '방명록', openGuestbook); add('📸', '자랑하기', shareCard); }
   if (r?.kind === 'crew') { add('📌', '산행', () => openBoard(r.crew)); add('🎟️', '초대', () => inviteSheet(r.crew)); }
   if (r?.kind === 'lounge') { add('📌', '산행', () => openBoard()); add('🛒', '매점', () => openShop()); add('🥾', '크루', openCrews); }
   add('⚙️', '설정', openSettings);
 }
-function doorAct(a) { if (a !== 'lounge' && a !== 'zen' && a === 'cabin' && needAuth('내 오두막은 가입하면 생겨요')) return; if (a === 'cabin') goCabin(); else if (a === 'lounge') goLounge(); else if (a === 'crew') openCrews(); else if (a === 'zen') openZen('forest'); }
+function doorAct(a) { if (a !== 'lounge' && a !== 'zen' && a === 'cabin' && needAuth('가입하면 나만의 오두막이 생겨요')) return; if (a === 'cabin') goCabin(); else if (a === 'lounge') goLounge(); else if (a === 'crew') openCrews(); else if (a === 'zen') openZen('forest'); }
 
 function joystick(el) {
   const knob = el.querySelector('i'); let id = null, cx = 0, cy = 0;
@@ -185,8 +185,8 @@ function joystick(el) {
 function openCrews() {
   const s = sheet('🥾 크루하우스', '<div id="list"></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm green" id="mk">＋ 크루 만들기</button><button class="btn sm ghost" id="jn">초대 코드 입력</button></div>');
   const list = $('#list', s.el);
-  if (guest) list.innerHTML = '<p class="sub">크루하우스는 산악회·등산 크루가 함께 꾸미는 공간이에요. 크루장이 초대 링크를 단톡방에 뿌리면 회원들이 모여요.<br>가입하면 크루를 만들거나 초대 코드로 들어갈 수 있어요.</p>';
-  else if (!myCrews.length) list.innerHTML = '<p class="sub">아직 크루가 없어요. 우리 산악회를 만들고 초대 링크를 단톡방에 뿌려보세요!</p>';
+  if (guest) list.innerHTML = '<p class="sub">크루하우스는 산악회·등산 크루가 함께 꾸미는 공간이에요. 크루장이 단톡방에 초대 링크를 공유하면 회원들이 모일 수 있어요.<br>가입 후 새 크루를 만들거나 초대 코드로 합류해 보세요.</p>';
+  else if (!myCrews.length) list.innerHTML = '<p class="sub">아직 속한 크루가 없어요. 우리 산악회를 만들고 단톡방에 초대 링크를 공유해 보세요!</p>';
   myCrews.forEach(c => { const r = h(`<div class="row"><span style="width:14px;height:14px;border-radius:50%;background:${c.color}"></span><div class="t"><b>${esc(c.name)}</b><span>${c.role === 'owner' ? '크루장' : '회원'}</span></div><button class="btn sm">들어가기</button></div>`); $('button', r).onclick = () => { s.close(); goCrew(c); }; list.appendChild(r); });
   $('#mk', s.el).onclick = () => { if (needAuth('크루를 만들려면 가입이 필요해요')) return; s.close(); createCrew(); };
   $('#jn', s.el).onclick = async () => { if (needAuth('크루에 들어가려면 가입이 필요해요')) return; const code = prompt('초대 코드 8자리'); if (!code) return; try { const c = await rpc('hh_join_crew', { p_code: code.trim() }); await loadCrews(); s.close(); toast(`${c.name} 크루에 들어왔어요`); goCrew(c); } catch (e) { toast(e.message); } };
@@ -212,7 +212,7 @@ async function loadShop() {
 async function startEdit() {
   await loadShop(); const room = world.room; const backup = JSON.stringify(room.furniture); const bf = room.floor, bw = room.wall;
   world.edit = { item: null }; hud.style.display = 'none';
-  const bar = h(`<div class="editbar"><div class="top">🎨 꾸미기 <span style="font-weight:400;font-size:12px;color:#8a7a6a">가구를 고르고 바닥을 톡 · 놓인 가구를 톡 하면 집어요</span></div>
+  const bar = h(`<div class="editbar"><div class="top">🎨 꾸미기 <span style="font-weight:400;font-size:12px;color:#8a7a6a">가구를 고른 뒤 바닥을 톡 누르고, 놓인 가구는 다시 톡 눌러 옮겨요</span></div>
     <div class="tray" id="tray"></div>
     <div style="display:flex;gap:6px;margin:10px 0;overflow-x:auto" id="styles"></div>
     <div style="display:flex;gap:8px"><button class="btn ghost" id="cn">취소</button><button class="btn ghost" id="sp">🛒 상점</button><button class="btn green" id="sv">저장</button></div></div>`);
@@ -224,7 +224,7 @@ async function startEdit() {
       const free = it.price === 0 && it.category !== 'reward'; const left = free ? '∞' : (inventory[it.id] || 0) - placedBy(it.id);
       if (!free && (inventory[it.id] || 0) === 0) continue;
       const b = h(`<button class="item ${world.edit.item === it.id ? 'on' : ''}"><span class="q">${left}</span></button>`); b.prepend(iconCanvas(it.id)); b.append(it.name);
-      b.onclick = () => { if (left !== '∞' && left <= 0) return toast('가진 개수를 다 놓았어요'); world.edit.item = world.edit.item === it.id ? null : it.id; draw(); };
+      b.onclick = () => { if (left !== '∞' && left <= 0) return toast('가지고 있는 가구를 모두 놓았어요'); world.edit.item = world.edit.item === it.id ? null : it.id; draw(); };
       tray.appendChild(b);
     }
   };
@@ -246,7 +246,7 @@ async function openShop(after) {
   const s = sheet(`🛒 산장 매점 <span style="font-size:14px">🌰 <b id="ac">${profile.acorns}</b></span>`, `<p class="sub">도토리는 출석·알바·친구 초대로 모아요.${guest ? '<br>👀 구경 중 · 사려면 가입이 필요해요' : ''}</p><div class="items" id="its"></div>`);
   const box = $('#its', s.el);
   const draw = () => { box.innerHTML = ''; for (const it of items.filter(i => i.category !== 'reward')) { const b = h(`<button class="item">${inventory[it.id] ? `<span class="q">${inventory[it.id]}</span>` : ''}</button>`); b.prepend(iconCanvas(it.id)); b.insertAdjacentHTML('beforeend', `${esc(it.name)}<div class="p">${it.price ? '🌰 ' + it.price : '무료'}</div>`);
-    b.onclick = async () => { if (needAuth(`${it.name}을(를) 사려면 가입이 필요해요`)) return; if (!it.price) return toast('무료 가구는 꾸미기에서 바로 쓸 수 있어요'); if (!confirm(`${it.name}을(를) 도토리 ${it.price}개에 살까요?`)) return; try { profile.acorns = await rpc('hh_buy_item', { p_item: it.id }); inventory[it.id] = (inventory[it.id] || 0) + 1; $('#ac', s.el).textContent = profile.acorns; updHud(); draw(); after?.(); toast(`${it.name} 구매 완료!`); } catch (e) { toast(e.message); } };
+    b.onclick = async () => { if (needAuth(`${it.name}을(를) 사려면 가입이 필요해요`)) return; if (!it.price) return toast('무료 가구는 꾸미기 메뉴에서 바로 쓸 수 있어요'); if (!confirm(`${it.name}을(를) 도토리 ${it.price}개에 살까요?`)) return; try { profile.acorns = await rpc('hh_buy_item', { p_item: it.id }); inventory[it.id] = (inventory[it.id] || 0) + 1; $('#ac', s.el).textContent = profile.acorns; updHud(); draw(); after?.(); toast(`${it.name} 구매 완료!`); } catch (e) { toast(e.message); } };
     box.appendChild(b); } };
   draw();
 }
@@ -254,7 +254,7 @@ async function openShop(after) {
 // ---------- 매점 카운터 / 알바 ----------
 function openCounter() {
   const s = sheet('☕ 산장 매점', `<div class="row"><div class="t"><b>🧑‍🍳 매점 알바하기</b><span>30초 동안 주문을 받아요 · 하루 5번 · 최대 도토리 8개</span></div><button class="btn sm" id="wk">시작</button></div>
-    <div class="row"><div class="t"><b>🍜 메뉴 주문</b><span>주문하면 머리 위에 떠요 (무료)</span></div></div><div style="display:flex;gap:8px;flex-wrap:wrap" id="mn"></div>
+    <div class="row"><div class="t"><b>🍜 메뉴 주문</b><span>주문하면 캐릭터 머리 위에 떠요 (무료)</span></div></div><div style="display:flex;gap:8px;flex-wrap:wrap" id="mn"></div>
     <div class="row"><div class="t"><b>🛒 가구 매점</b><span>도토리로 가구 사기</span></div><button class="btn sm ghost" id="sp">열기</button></div>`);
   ['☕ 믹스커피', '🍜 컵라면', '🍶 막걸리', '🥞 파전', '🍫 초코바', '🍠 군고구마'].forEach(m => { const b = h(`<button class="btn sm ghost">${m}</button>`); b.onclick = () => { say(`${m} 주문했어요!`); s.close(); }; $('#mn', s.el).appendChild(b); });
   $('#wk', s.el).onclick = () => { if (needAuth('매점 알바로 도토리를 벌려면 가입이 필요해요')) return; s.close(); workGame(); };
@@ -303,7 +303,7 @@ async function shareCard() {
 
 // ---------- 자연 소리 · 쉼터 ----------
 function openSound() {
-  const vols = store.get('vols', {}); const s = sheet('🎧 자연 소리', '<p class="sub">섞어서 나만의 산 소리를 만들어요. 화면을 꺼도 들을 수 있게 이어폰 추천!</p><div id="sl"></div>');
+  const vols = store.get('vols', {}); const s = sheet('🎧 자연 소리', '<p class="sub">소리를 조합해 나만의 산속 소리를 만들어 보세요. 화면을 꺼도 들을 수 있으니 이어폰을 추천해요!</p><div id="sl"></div>');
   LAYERS.forEach(L => { const r = h(`<div class="slider"><span>${L.name}</span><input type="range" min="0" max="1" step="0.05" value="${vols[L.id] || 0}"></div>`); $('input', r).oninput = (e) => { vols[L.id] = +e.target.value; setLayer(L.id, vols[L.id]); store.set('vols', vols); }; $('#sl', s.el).appendChild(r); });
 }
 function openZen(kind) {
@@ -337,7 +337,7 @@ async function openStamps() {
   const { count: cDone } = guest ? { count: 0 } : await sb.from('hh_course_done').select('*', { count: 'exact', head: true }).eq('user_id', profile.id);
   const s = sheet(`📕 100대 명산 <span style="font-size:14px;color:#8a7a6a">${n}/100 · 코스 ${cDone || 0}/607</span>`, `
     <div style="background:#efe3d2;border-radius:99px;height:12px;overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${n}%;background:linear-gradient(90deg,#5E8C61,#E08A5B)"></div></div>
-    ${profile.title ? `<p class="sub" style="margin:0 0 8px">🎖️ 칭호: <b>${esc(profile.title)}</b></p>` : ''}${guest ? '<p class="sub" style="margin:0 0 8px">👀 구경 중 · 산을 눌러 정보와 코스를 볼 수 있어요. 스탬프는 가입하면 모여요.</p>' : ''}
+    ${profile.title ? `<p class="sub" style="margin:0 0 8px">🎖️ 칭호: <b>${esc(profile.title)}</b></p>` : ''}${guest ? '<p class="sub" style="margin:0 0 8px">👀 구경 중 · 산을 누르면 정보와 코스를 볼 수 있어요. 스탬프는 가입 후 모을 수 있어요.</p>' : ''}
     <div id="mi" style="display:flex;gap:6px;overflow-x:auto;margin-bottom:10px"></div>
     <div class="seg" id="ft" style="overflow-x:auto"><button data-f="all" class="on">전체</button>${[1, 2, 3, 4, 5].map(t => `<button data-f="${t}">${'⭐'.repeat(t)}</button>`).join('')}<button data-f="got">정복</button></div>
     <div id="gr" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div>`);
@@ -357,8 +357,8 @@ function mtnDetail(m, c) {
   const th = THEME[m.theme];
   const s = sheet(`${th.item[0]} ${esc(m.name)}`, `<div class="gb" style="background:linear-gradient(${th.sky[0]}55,${th.sky[1]})">
     <b style="font-size:16px">${esc(m.peak)} ${m.h.toLocaleString()}m</b><br>📍 ${esc(m.region)} · 100대 명산 ${m.no}번<br>✨ ${esc(m.feat)}<br>🎯 난이도 ${TIER[m.tier]}<br>🌰 정복 보상 ${m.reward}${m.minParty > 1 ? `<br>👥 ${m.minParty}명 이상 함께 올라야 정복` : ''}<br>${c ? `🏅 ${c}번 정복했어요` : '아직 정복 전이에요'}</div>
-    <p class="sub">난이도가 높을수록 계단 타이밍이 빡빡해지고, 뱀이 자주 나오고, 동료가 자주 지쳐요. 팀 목표도 커져요.</p>
-    <button class="btn green" id="go">⛰️ 이 산 같이 갈 사람 모집하기</button>
+    <p class="sub">난이도가 높을수록 계단 타이밍이 빨라지고 뱀이 자주 나타나며 동료도 쉽게 지쳐요. 팀 목표도 커져요.</p>
+    <button class="btn green" id="go">⛰️ 같이 오를 사람 모집하기</button>
     <div class="sub" style="margin:14px 0 6px">🥾 코스 <span id="cn"></span></div><div id="cl">불러오는 중…</div>`);
   $('#go', s.el).onclick = () => { if (needAuth('산행을 모집하려면 가입이 필요해요')) return; s.close(); newEvent(myCrews, m.id); };
   Promise.all([loadCourses(), guest ? { data: [] } : sb.from('hh_course_done').select('course_id,count').eq('user_id', profile.id)]).then(([cs, { data: dn }]) => {
@@ -372,7 +372,7 @@ function mtnDetail(m, c) {
 // ---------- 설정 ----------
 function openSettings() {
   if (guest) {
-    const s = sheet('⚙️ 설정', `<p class="sub">👀 지금은 손님으로 구경 중이에요. 창밖 풍경·내 캐릭터·오두막 공개 범위는 가입하면 바꿀 수 있어요.</p>
+    const s = sheet('⚙️ 설정', `<p class="sub">👀 손님으로 구경 중이에요. 가입하면 창밖 풍경과 내 캐릭터, 오두막 공개 범위를 바꿀 수 있어요.</p>
       <div class="sub" style="margin-bottom:6px">창밖 풍경 (실제 날씨)</div><div class="seg" id="mt" style="flex-wrap:wrap">${MOUNTAINS.map(m => `<button class="${m.id === env.mountain.id ? 'on' : ''}" style="flex:0 0 33%">${m.name}</button>`).join('')}</div>
       <button class="btn" id="su">가입하기</button><button class="link" id="li">이미 계정이 있어요 · 로그인</button>${CREDIT}`);
     s.el.querySelectorAll('#mt button').forEach(b => b.onclick = () => needAuth('창밖 풍경을 바꾸려면 가입이 필요해요'));
