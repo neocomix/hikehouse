@@ -391,7 +391,7 @@ function openSettings() {
   $('#lo', s.el).onclick = async () => { await sb.auth.signOut(); location.reload(); };
 }
 
-const CREDIT = '<p class="credit">하이크하우스 · 만든 곳 <a href="https://aurcean.com" target="_blank" rel="noopener">오르션 AURCEAN</a><br><a href="/terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="/privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a><br>대표 권택준 · 사업자등록번호 609-35-66228 · 통신판매업 신고 제2026-화성동탄-0462호<br>경기도 화성시 동탄구 동탄감배산로 143 유림노르웨이숲 202동 1901호 · 전화 0502-1918-0704 · matthew@aurcean.com</p>';
+const CREDIT = '<p class="credit">하이크하우스 · 만든 곳 <a href="https://aurcean.com" target="_blank" rel="noopener">오르션 AURCEAN</a> · 베타 운영 중, 현재 결제 상품 없음<br><a href="https://aurcean.com/terms" target="_blank" rel="noopener">이용약관</a> · <a href="https://aurcean.com/privacy" target="_blank" rel="noopener"><b>개인정보처리방침</b></a> · <a href="https://aurcean.com/refund" target="_blank" rel="noopener">환불정책</a> · <a href="https://aurcean.com/pricing" target="_blank" rel="noopener">가격 안내</a><br><a href="/terms.html" target="_blank" rel="noopener">하이크하우스 이용약관</a> · <a href="/privacy.html" target="_blank" rel="noopener">하이크하우스 개인정보처리방침</a><br>대표 권택준 · 사업자등록번호 609-35-66228 · 통신판매업 신고 제2026-화성동탄-0462호<br>경기도 화성시 동탄구 동탄감배산로 143 유림노르웨이숲 202동 1901호 · 전화 0502-1918-0704 · matthew@aurcean.com · 호스팅 Cloudflare, Inc.</p>';
 function grade(p) { const v = (p.hikes || 0) - 2 * (p.noshows || 0); return v >= 50 ? { ico: '🏔️', name: '산신령' } : v >= 20 ? { ico: '🌲', name: '산벗' } : v >= 5 ? { ico: '🥾', name: '산린이' } : { ico: '🌱', name: '새싹' }; }
 
 // ---------- 시작 ----------
